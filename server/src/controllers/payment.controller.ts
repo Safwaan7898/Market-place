@@ -54,11 +54,27 @@ export class PaymentController {
       const gateway = req.headers['stripe-signature'] ? 'STRIPE' : 'RAZORPAY';
 
       const result = await paymentService.handleWebhook(
-        JSON.stringify(req.body),
+        typeof req.body === 'string' ? req.body : JSON.stringify(req.body),
         signature,
         gateway
       );
 
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async refund(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const targetId = req.params.id || req.body.orderId || req.body.paymentId;
+      const { reason } = req.body;
+      if (!targetId) {
+        res.status(400).json({ success: false, message: 'Payment ID or Order ID is required' });
+        return;
+      }
+
+      const result = await paymentService.refundPayment(targetId, reason);
       res.json(result);
     } catch (err) {
       next(err);

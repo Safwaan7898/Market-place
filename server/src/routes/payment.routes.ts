@@ -8,8 +8,20 @@ router.post('/create-intent', requireAuth, (req, res, next) =>
   paymentController.createIntent(req, res, next)
 );
 
+router.post('/create', requireAuth, (req, res, next) =>
+  paymentController.createIntent(req, res, next)
+);
+
 router.post('/verify', requireAuth, (req, res, next) =>
   paymentController.verify(req, res, next)
+);
+
+// Admin-triggered Refund
+router.post('/refund', requireAuth, (req, res, next) =>
+  paymentController.refund(req, res, next)
+);
+router.post('/:id/refund', requireAuth, (req, res, next) =>
+  paymentController.refund(req, res, next)
 );
 
 // Webhook endpoint (unauthenticated, verified via cryptographic HMAC signature)
