@@ -19,12 +19,15 @@ export const ProductsPage: React.FC = () => {
   const minPriceParam = searchParams.get('minPrice') || '';
   const maxPriceParam = searchParams.get('maxPrice') || '';
   const sortParam = searchParams.get('sort') || 'newest';
+  const pageParam = parseInt(searchParams.get('page') || '1', 10);
 
   const [searchInput, setSearchInput] = useState(queryParam);
   const [selectedCategory, setSelectedCategory] = useState(categoryParam);
   const [minPrice, setMinPrice] = useState(minPriceParam);
   const [maxPrice, setMaxPrice] = useState(maxPriceParam);
   const [sort, setSort] = useState(sortParam);
+  const [page, setPage] = useState(pageParam);
+  const limit = 12;
   const [availabilityOnly, setAvailabilityOnly] = useState(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
@@ -47,7 +50,8 @@ export const ProductsPage: React.FC = () => {
           maxPrice: maxPriceParam || undefined,
           sort: sortParam,
           availability: availabilityOnly ? 'true' : undefined,
-          limit: 24,
+          page,
+          limit,
         };
 
         const res = await api.get<ApiResponse<{ items: Product[]; total: number }>>('/products/search', {
@@ -66,7 +70,7 @@ export const ProductsPage: React.FC = () => {
     };
 
     fetchProducts();
-  }, [queryParam, categoryParam, brandParam, minPriceParam, maxPriceParam, sortParam, availabilityOnly]);
+  }, [queryParam, categoryParam, brandParam, minPriceParam, maxPriceParam, sortParam, availabilityOnly, page]);
 
   const applyFilters = () => {
     const nextParams = new URLSearchParams();
@@ -262,10 +266,59 @@ export const ProductsPage: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
+            <div className="space-y-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {products.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+
+              {/* Server-Side Pagination Controls */}
+              {total > limit && (
+                <div className="pt-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-semibold text-slate-600">
+                  <div>
+                    Showing {(page - 1) * limit + 1} - {Math.min(page * limit, total)} of {total} products
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      disabled={page <= 1}
+                      onClick={() => {
+                        setPage((prev) => Math.max(prev - 1, 1));
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-100 disabled:opacity-40 transition-colors"
+                    >
+                      Previous
+                    </button>
+                    {Array.from({ length: Math.ceil(total / limit) }, (_, i) => i + 1).map((pNum) => (
+                      <button
+                        key={pNum}
+                        onClick={() => {
+                          setPage(pNum);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className={`w-8 h-8 rounded-lg font-bold transition-colors ${
+                          page === pNum
+                            ? 'bg-indigo-600 text-white shadow-sm'
+                            : 'border border-slate-200 hover:bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        {pNum}
+                      </button>
+                    ))}
+                    <button
+                      disabled={page >= Math.ceil(total / limit)}
+                      onClick={() => {
+                        setPage((prev) => prev + 1);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-100 disabled:opacity-40 transition-colors"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </main>

@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Plus,
   AlertCircle,
   CheckCircle2,
   Clock,
   Trash2,
+  Package,
+  Store,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -213,30 +216,36 @@ export const VendorDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* KPI Cards (Section 5) */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm space-y-1">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Gross Sales</span>
-          <p className="text-2xl font-black text-slate-900">₹{earnings.grossSales.toLocaleString()}</p>
-          <span className="text-[11px] text-emerald-600 font-semibold">Total customer purchases</span>
-        </div>
-
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm space-y-1">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Platform Fee</span>
-          <p className="text-2xl font-black text-rose-600">₹{earnings.totalCommission.toLocaleString()}</p>
-          <span className="text-[11px] text-slate-400 font-semibold">10% marketplace commission</span>
-        </div>
-
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm space-y-1">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Net Earnings</span>
-          <p className="text-2xl font-black text-emerald-600">₹{earnings.netEarnings.toLocaleString()}</p>
-          <span className="text-[11px] text-emerald-600 font-semibold">Disbursable seller payout</span>
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Products</span>
+          <p className="text-2xl font-black text-slate-900">{products.length}</p>
+          <span className="text-[11px] text-slate-400 font-semibold">Catalog inventory</span>
         </div>
 
         <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm space-y-1">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Active Products</span>
-          <p className="text-2xl font-black text-indigo-600">{products.length}</p>
-          <span className="text-[11px] text-slate-400 font-semibold">{orders.length} orders fulfilled</span>
+          <p className="text-2xl font-black text-emerald-600">{products.filter((p) => p.isActive).length}</p>
+          <span className="text-[11px] text-emerald-600 font-semibold">Publicly visible</span>
+        </div>
+
+        <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm space-y-1">
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Low Stock</span>
+          <p className="text-2xl font-black text-amber-600">{products.filter((p) => p.stock < 5).length}</p>
+          <span className="text-[11px] text-amber-700 font-semibold">&lt; 5 units remaining</span>
+        </div>
+
+        <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm space-y-1">
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Orders</span>
+          <p className="text-2xl font-black text-indigo-600">{orders.length}</p>
+          <span className="text-[11px] text-slate-400 font-semibold">Orders placed</span>
+        </div>
+
+        <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm space-y-1 col-span-2 lg:col-span-1">
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Sales</span>
+          <p className="text-2xl font-black text-slate-900">₹{earnings.grossSales.toLocaleString()}</p>
+          <span className="text-[11px] text-slate-400 font-semibold">₹{earnings.netEarnings.toLocaleString()} net payout</span>
         </div>
       </div>
 
@@ -274,6 +283,23 @@ export const VendorDashboardPage: React.FC = () => {
         >
           Commission Accounting
         </button>
+
+        <div className="ml-auto flex items-center gap-2">
+          <Link
+            to="/vendor/products"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-bold transition-colors"
+          >
+            <Package className="w-3.5 h-3.5 text-indigo-600" />
+            <span>Manage Catalog</span>
+          </Link>
+          <Link
+            to="/vendor/onboarding"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-bold transition-colors"
+          >
+            <Store className="w-3.5 h-3.5 text-indigo-600" />
+            <span>Merchant Profile</span>
+          </Link>
+        </div>
       </div>
 
       {/* Tab 1: Overview */}

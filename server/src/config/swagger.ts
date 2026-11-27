@@ -46,9 +46,7 @@ export const swaggerDocument = {
             },
           },
         },
-        responses: {
-          201: { description: 'Registration successful' },
-        },
+        responses: { 201: { description: 'Registration successful' } },
       },
     },
     '/api/auth/login': {
@@ -69,56 +67,183 @@ export const swaggerDocument = {
             },
           },
         },
-        responses: {
-          200: { description: 'Login successful' },
+        responses: { 200: { description: 'Login successful' } },
+      },
+    },
+    '/api/vendors/onboarding': {
+      post: {
+        summary: 'Submit vendor onboarding information',
+        tags: ['Vendors'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  businessName: { type: 'string' },
+                  businessDescription: { type: 'string' },
+                  phone: { type: 'string' },
+                  businessEmail: { type: 'string' },
+                  address: { type: 'string' },
+                  city: { type: 'string' },
+                  state: { type: 'string' },
+                  pincode: { type: 'string' },
+                },
+              },
+            },
+          },
         },
+        responses: { 201: { description: 'Onboarding submitted (PENDING approval)' } },
+      },
+    },
+    '/api/vendors/profile': {
+      get: {
+        summary: 'Get vendor profile and status',
+        tags: ['Vendors'],
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'Vendor profile details' } },
+      },
+      put: {
+        summary: 'Update vendor profile',
+        tags: ['Vendors'],
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'Profile updated' } },
+      },
+    },
+    '/api/admin/vendors': {
+      get: {
+        summary: 'List all vendors with onboarding & approval status',
+        tags: ['Admin'],
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'List of vendors' } },
+      },
+    },
+    '/api/admin/vendors/{id}': {
+      get: {
+        summary: 'Get specific vendor profile and details',
+        tags: ['Admin'],
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'Vendor details' } },
+      },
+    },
+    '/api/admin/vendors/{id}/approve': {
+      put: {
+        summary: 'Approve a pending vendor',
+        tags: ['Admin'],
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'Vendor approved' } },
+      },
+    },
+    '/api/admin/vendors/{id}/reject': {
+      put: {
+        summary: 'Reject a pending vendor',
+        tags: ['Admin'],
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'Vendor rejected' } },
+      },
+    },
+    '/api/admin/vendors/{id}/suspend': {
+      put: {
+        summary: 'Suspend an approved vendor',
+        tags: ['Admin'],
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'Vendor suspended' } },
+      },
+    },
+    '/api/categories': {
+      get: {
+        summary: 'List active product categories',
+        tags: ['Categories'],
+        responses: { 200: { description: 'List of categories' } },
+      },
+    },
+    '/api/admin/categories': {
+      post: {
+        summary: 'Create new product category',
+        tags: ['Admin', 'Categories'],
+        security: [{ bearerAuth: [] }],
+        responses: { 201: { description: 'Category created' } },
+      },
+    },
+    '/api/admin/categories/{id}': {
+      put: {
+        summary: 'Update category details',
+        tags: ['Admin', 'Categories'],
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'Category updated' } },
+      },
+      delete: {
+        summary: 'Delete or deactivate category',
+        tags: ['Admin', 'Categories'],
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'Category deactivated/deleted' } },
       },
     },
     '/api/products': {
       get: {
-        summary: 'Search & filter products with Elasticsearch / DB',
+        summary: 'Search & filter products with server-side pagination',
         tags: ['Products'],
         parameters: [
-          { name: 'q', in: 'query', schema: { type: 'string' } },
+          { name: 'query', in: 'query', schema: { type: 'string' } },
           { name: 'category', in: 'query', schema: { type: 'string' } },
           { name: 'brand', in: 'query', schema: { type: 'string' } },
           { name: 'minPrice', in: 'query', schema: { type: 'number' } },
           { name: 'maxPrice', in: 'query', schema: { type: 'number' } },
-          { name: 'sort', in: 'query', schema: { type: 'string', enum: ['price_asc', 'price_desc', 'rating', 'newest', 'popularity'] } },
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', schema: { type: 'integer' } },
         ],
-        responses: {
-          200: { description: 'List of matching products' },
-        },
+        responses: { 200: { description: 'List of matching products' } },
       },
-    },
-    '/api/cart': {
-      get: {
-        summary: 'Get shopping cart cached in Redis',
-        tags: ['Cart'],
-        security: [{ bearerAuth: [] }],
-        responses: {
-          200: { description: 'Cart content with calculated subtotals' },
-        },
-      },
-    },
-    '/api/orders/checkout': {
       post: {
-        summary: 'Checkout cart and create multi-vendor orders with stock decrement',
-        tags: ['Orders'],
+        summary: 'Create product (Approved Vendors only)',
+        tags: ['Products'],
         security: [{ bearerAuth: [] }],
-        responses: {
-          201: { description: 'Order created with payment details' },
-        },
+        responses: { 201: { description: 'Product created' } },
       },
     },
-    '/api/admin/analytics': {
+    '/api/products/{id}': {
       get: {
-        summary: 'Real-time marketplace revenue, commission, and order analytics',
-        tags: ['Admin'],
+        summary: 'Get product details by ID or slug',
+        tags: ['Products'],
+        responses: { 200: { description: 'Product details' } },
+      },
+      put: {
+        summary: 'Update product (Owner Vendor or Admin)',
+        tags: ['Products'],
         security: [{ bearerAuth: [] }],
-        responses: {
-          200: { description: 'Platform statistics' },
-        },
+        responses: { 200: { description: 'Product updated' } },
+      },
+      delete: {
+        summary: 'Deactivate / Soft-delete product (Owner Vendor or Admin)',
+        tags: ['Products'],
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'Product deactivated' } },
+      },
+    },
+    '/api/products/{id}/images': {
+      post: {
+        summary: 'Upload and attach product images to S3',
+        tags: ['Products', 'Images'],
+        security: [{ bearerAuth: [] }],
+        responses: { 201: { description: 'Images attached' } },
+      },
+    },
+    '/api/products/{id}/images/{imageId}': {
+      delete: {
+        summary: 'Delete product image from storage and database',
+        tags: ['Products', 'Images'],
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'Image deleted' } },
+      },
+    },
+    '/api/products/{id}/images/{imageId}/primary': {
+      put: {
+        summary: 'Set primary product image',
+        tags: ['Products', 'Images'],
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: 'Primary image set' } },
       },
     },
   },

@@ -24,11 +24,16 @@ export interface VendorEntity {
   businessName: string;
   businessDescription?: string | null;
   phone?: string | null;
+  businessEmail?: string | null;
   address?: string | null;
+  city?: string | null;
+  state?: string | null;
+  pincode?: string | null;
   approvalStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
   commissionRate: number;
   createdAt: Date;
   updatedAt: Date;
+  user?: UserEntity;
 }
 
 export interface CategoryEntity {
@@ -37,6 +42,7 @@ export interface CategoryEntity {
   slug: string;
   description?: string | null;
   imageUrl?: string | null;
+  isActive: boolean;
   parentId?: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -58,7 +64,7 @@ export interface ProductEntity {
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
-  images: { id: string; url: string; isPrimary: boolean }[];
+  images: { id: string; url: string; key?: string; altText?: string; isPrimary: boolean }[];
   vendor?: VendorEntity;
   category?: CategoryEntity;
 }

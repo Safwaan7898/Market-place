@@ -107,7 +107,103 @@ export class ProductController {
       await productService.deleteProduct(req.params.id, vendorId, isAdmin);
       res.json({
         success: true,
-        message: 'Product deleted successfully',
+        message: 'Product deactivated successfully',
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async addProductImages(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const vendorId = req.user?.vendorId || '';
+      const isAdmin = req.user?.role === 'ADMIN';
+      const productId = req.params.id;
+
+      let imagesToAdd: { url: string; key?: string; altText?: string }[] = [];
+
+      // Check if uploaded via multer
+      const files = (req.files as Express.Multer.File[]) || (req.file ? [req.file] : []);
+      if (files.length > 0) {
+        const { uploadFile } = await import('../config/s3');
+        for (const file of files) {
+          const uploaded = await uploadFile(file.buffer, file.originalname, file.mimetype);
+          imagesToAdd.push({
+            url: uploaded.url,
+            key: uploaded.key,
+            altText: (req.body.altText as string) || file.originalname,
+          });
+        }
+      } else if (req.body.images && Array.isArray(req.body.images)) {
+        imagesToAdd = req.body.images.map((img: any) =>
+          typeof img === 'string' ? { url: img } : img
+        );
+      } else if (req.body.url) {
+        imagesToAdd = [{ url: req.body.url, key: req.body.key, altText: req.body.altText }];
+      }
+
+      if (imagesToAdd.length === 0) {
+        res.status(400).json({ success: false, message: 'No images provided' });
+        return;
+      }
+
+      const updatedImages = await productService.addProductImages(
+        productId,
+        vendorId,
+        isAdmin,
+        imagesToAdd
+      );
+
+      res.status(201).json({
+        success: true,
+        message: 'Images added successfully',
+        data: updatedImages,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async deleteProductImage(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const vendorId = req.user?.vendorId || '';
+      const isAdmin = req.user?.role === 'ADMIN';
+      const { id: productId, imageId } = req.params;
+
+      const remainingImages = await productService.deleteProductImage(
+        productId,
+        imageId,
+        vendorId,
+        isAdmin
+      );
+
+      res.json({
+        success: true,
+        message: 'Product image deleted successfully',
+        data: remainingImages,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async setPrimaryImage(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const vendorId = req.user?.vendorId || '';
+      const isAdmin = req.user?.role === 'ADMIN';
+      const { id: productId, imageId } = req.params;
+
+      const updatedImages = await productService.setPrimaryImage(
+        productId,
+        imageId,
+        vendorId,
+        isAdmin
+      );
+
+      res.json({
+        success: true,
+        message: 'Primary image updated successfully',
+        data: updatedImages,
       });
     } catch (err) {
       next(err);

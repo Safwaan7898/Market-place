@@ -8,7 +8,7 @@ export const createProductSchema = z.object({
   compareAtPrice: z.number().positive().optional().nullable(),
   stock: z.number().int().nonnegative('Stock cannot be negative'),
   brand: z.string().min(1, 'Brand is required'),
-  images: z.array(z.string().url('Image must be a valid URL')).min(1, 'At least one product image is required'),
+  images: z.array(z.string()).optional().default([]),
 });
 
 export const updateProductSchema = createProductSchema.partial().extend({
@@ -17,8 +17,11 @@ export const updateProductSchema = createProductSchema.partial().extend({
 
 export const createCategorySchema = z.object({
   name: z.string().min(2, 'Category name must be at least 2 characters'),
-  slug: z.string().min(2, 'Slug is required'),
+  slug: z.string().min(2, 'Slug must be at least 2 characters').optional(),
   description: z.string().optional(),
-  imageUrl: z.string().url().optional(),
+  imageUrl: z.string().optional(),
   parentId: z.string().optional(),
+  isActive: z.boolean().optional().default(true),
 });
+
+export const updateCategorySchema = createCategorySchema.partial();

@@ -31,7 +31,7 @@ router.post(
         return;
       }
 
-      const imageUrl = await uploadFile(
+      const uploadResult = await uploadFile(
         req.file.buffer,
         req.file.originalname,
         req.file.mimetype
@@ -40,7 +40,7 @@ router.post(
       res.status(201).json({
         success: true,
         message: 'Image uploaded successfully',
-        data: { url: imageUrl },
+        data: { url: uploadResult.url, key: uploadResult.key },
       });
     } catch (err) {
       next(err);
@@ -64,12 +64,15 @@ router.post(
       const uploadPromises = files.map(file =>
         uploadFile(file.buffer, file.originalname, file.mimetype)
       );
-      const urls = await Promise.all(uploadPromises);
+      const results = await Promise.all(uploadPromises);
 
       res.status(201).json({
         success: true,
         message: 'Images uploaded successfully',
-        data: { urls },
+        data: {
+          images: results,
+          urls: results.map(r => r.url),
+        },
       });
     } catch (err) {
       next(err);

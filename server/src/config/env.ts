@@ -35,7 +35,8 @@ export const config = {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID || 'mock_aws_access_key',
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || 'mock_aws_secret_key',
     region: process.env.AWS_REGION || 'us-east-1',
-    bucketName: process.env.AWS_S3_BUCKET_NAME || 'marketplace-product-images',
+    bucketName: process.env.AWS_S3_BUCKET || process.env.AWS_S3_BUCKET_NAME || 'marketplace-product-images',
+    endpoint: process.env.AWS_S3_ENDPOINT || undefined,
     useLocalStorage: process.env.USE_LOCAL_STORAGE !== 'false',
   },
 

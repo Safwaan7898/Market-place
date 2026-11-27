@@ -1,8 +1,22 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { productController } from '../controllers/product.controller';
 import { requireAuth, requireApprovedVendor, requireRole } from '../middleware/auth.middleware';
 
 const router = Router();
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
+  fileFilter: (_req, file, cb) => {
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowed.includes(file.mimetype.toLowerCase())) {
+      cb(new Error('Only JPEG, PNG, and WebP images are allowed'));
+      return;
+    }
+    cb(null, true);
+  },
+});
 
 // Public browse & search
 router.get('/', (req, res, next) => productController.getProducts(req, res, next));
@@ -30,6 +44,29 @@ router.delete(
   requireAuth,
   requireRole('VENDOR', 'ADMIN'),
   (req, res, next) => productController.deleteProduct(req, res, next)
+);
+
+// Product Images Management (Section 15)
+router.post(
+  '/:id/images',
+  requireAuth,
+  requireRole('VENDOR', 'ADMIN'),
+  upload.array('images', 5),
+  (req, res, next) => productController.addProductImages(req, res, next)
+);
+
+router.delete(
+  '/:id/images/:imageId',
+  requireAuth,
+  requireRole('VENDOR', 'ADMIN'),
+  (req, res, next) => productController.deleteProductImage(req, res, next)
+);
+
+router.put(
+  '/:id/images/:imageId/primary',
+  requireAuth,
+  requireRole('VENDOR', 'ADMIN'),
+  (req, res, next) => productController.setPrimaryImage(req, res, next)
 );
 
 export default router;

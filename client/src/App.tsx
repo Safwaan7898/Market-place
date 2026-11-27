@@ -26,6 +26,10 @@ import { OrderDetailPage } from './pages/OrderDetailPage';
 
 // Vendor & Admin Portals
 import { VendorDashboardPage } from './pages/vendor/VendorDashboardPage';
+import { VendorProductsPage } from './pages/vendor/VendorProductsPage';
+import { VendorAddProductPage } from './pages/vendor/VendorAddProductPage';
+import { VendorEditProductPage } from './pages/vendor/VendorEditProductPage';
+import { VendorOnboardingPage } from './pages/vendor/VendorOnboardingPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 
 export const App: React.FC = () => {
@@ -60,11 +64,13 @@ export const App: React.FC = () => {
                   <Route element={<ProtectedRoute allowedRoles={['VENDOR']} />}>
                     <Route path="/vendor" element={<Navigate to="/vendor/dashboard" replace />} />
                     <Route path="/vendor/dashboard" element={<VendorDashboardPage />} />
-                    <Route path="/vendor/products" element={<VendorDashboardPage />} />
+                    <Route path="/vendor/products" element={<VendorProductsPage />} />
+                    <Route path="/vendor/products/new" element={<VendorAddProductPage />} />
+                    <Route path="/vendor/products/:id/edit" element={<VendorEditProductPage />} />
                     <Route path="/vendor/orders" element={<VendorDashboardPage />} />
                     <Route path="/vendor/earnings" element={<VendorDashboardPage />} />
-                    <Route path="/vendor/profile" element={<ProfilePage />} />
-                    <Route path="/vendor/onboarding" element={<VendorDashboardPage />} />
+                    <Route path="/vendor/profile" element={<VendorOnboardingPage />} />
+                    <Route path="/vendor/onboarding" element={<VendorOnboardingPage />} />
                   </Route>
 
                   {/* Admin Console Protected Routes */}

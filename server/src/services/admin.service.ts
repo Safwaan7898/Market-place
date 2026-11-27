@@ -97,8 +97,43 @@ export class AdminService {
     });
   }
 
+  async getVendorById(vendorId: string) {
+    if (isDatabaseConnected()) {
+      const vendor = await prisma.vendor.findUnique({
+        where: { id: vendorId },
+        include: {
+          user: { select: { id: true, name: true, email: true, isActive: true, createdAt: true } },
+          _count: { select: { products: true, orderItems: true } },
+        },
+      });
+      if (!vendor) throw new AppError('Vendor not found', 404);
+      return vendor;
+    }
+
+    const vendor = store.vendors.find(v => v.id === vendorId);
+    if (!vendor) throw new AppError('Vendor not found', 404);
+    const user = store.users.find(u => u.id === vendor.userId);
+    const productCount = store.products.filter(p => p.vendorId === vendor.id).length;
+
+    return {
+      ...vendor,
+      user: { id: user?.id, name: user?.name, email: user?.email, isActive: user?.isActive, createdAt: user?.createdAt },
+      _count: { products: productCount },
+    };
+  }
+
   async updateVendorStatus(vendorId: string, status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED') {
     if (isDatabaseConnected()) {
+      const existing = await prisma.vendor.findUnique({ where: { id: vendorId } });
+      if (!existing) throw new AppError('Vendor not found', 404);
+
+      if (status === 'REJECTED' && existing.approvalStatus === 'APPROVED') {
+        throw new AppError('Cannot reject an already approved vendor. Use suspend instead.', 400);
+      }
+      if (status === 'SUSPENDED' && existing.approvalStatus !== 'APPROVED') {
+        throw new AppError('Only approved vendors can be suspended.', 400);
+      }
+
       return await prisma.vendor.update({
         where: { id: vendorId },
         data: { approvalStatus: status },
@@ -108,9 +143,28 @@ export class AdminService {
     const vendor = store.vendors.find(v => v.id === vendorId);
     if (!vendor) throw new AppError('Vendor not found', 404);
 
+    if (status === 'REJECTED' && vendor.approvalStatus === 'APPROVED') {
+      throw new AppError('Cannot reject an already approved vendor. Use suspend instead.', 400);
+    }
+    if (status === 'SUSPENDED' && vendor.approvalStatus !== 'APPROVED') {
+      throw new AppError('Only approved vendors can be suspended.', 400);
+    }
+
     vendor.approvalStatus = status;
     vendor.updatedAt = new Date();
     return vendor;
+  }
+
+  async approveVendor(vendorId: string) {
+    return this.updateVendorStatus(vendorId, 'APPROVED');
+  }
+
+  async rejectVendor(vendorId: string) {
+    return this.updateVendorStatus(vendorId, 'REJECTED');
+  }
+
+  async suspendVendor(vendorId: string) {
+    return this.updateVendorStatus(vendorId, 'SUSPENDED');
   }
 
   async getAllUsers() {

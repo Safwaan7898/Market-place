@@ -28,6 +28,57 @@ export class AdminController {
     }
   }
 
+  async getVendorById(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const vendor = await adminService.getVendorById(req.params.id);
+      res.json({
+        success: true,
+        data: vendor,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async approveVendor(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const updated = await adminService.approveVendor(req.params.id);
+      res.json({
+        success: true,
+        message: 'Vendor approved successfully',
+        data: updated,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async rejectVendor(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const updated = await adminService.rejectVendor(req.params.id);
+      res.json({
+        success: true,
+        message: 'Vendor rejected',
+        data: updated,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async suspendVendor(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const updated = await adminService.suspendVendor(req.params.id);
+      res.json({
+        success: true,
+        message: 'Vendor suspended',
+        data: updated,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async updateVendorStatus(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       const { status } = req.body;
@@ -64,7 +115,7 @@ export class AdminController {
       const updated = await adminService.toggleUserActive(req.params.id);
       res.json({
         success: true,
-        message: `User status changed to ${updated.isActive ? 'Active' : 'Inactive'}`,
+        message: `User ${updated.isActive ? 'activated' : 'deactivated'}`,
         data: updated,
       });
     } catch (err) {

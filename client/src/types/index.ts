@@ -17,7 +17,11 @@ export interface VendorProfile {
   businessName: string;
   businessDescription?: string | null;
   phone?: string | null;
+  businessEmail?: string | null;
   address?: string | null;
+  city?: string | null;
+  state?: string | null;
+  pincode?: string | null;
   approvalStatus: VendorStatus;
   commissionRate: number;
 }
@@ -28,12 +32,15 @@ export interface Category {
   slug: string;
   description?: string | null;
   imageUrl?: string | null;
+  isActive?: boolean;
   _count?: { products: number };
 }
 
 export interface ProductImage {
   id: string;
   url: string;
+  key?: string | null;
+  altText?: string | null;
   isPrimary: boolean;
 }
 

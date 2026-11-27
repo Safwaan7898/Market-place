@@ -74,7 +74,11 @@ model Vendor {
   businessName        String
   businessDescription String?
   phone               String?
+  businessEmail       String?
   address             String?
+  city                String?
+  state               String?
+  pincode             String?
   approvalStatus      VendorStatus @default(PENDING)
   commissionRate      Float        @default(10.0) // default 10%
   createdAt           DateTime     @default(now())
@@ -84,15 +88,17 @@ model Vendor {
   orderItems          OrderItem[]
   commissions         Commission[]
 
+  @@index([approvalStatus])
   @@map("vendors")
 }
 
 model Category {
   id            String     @id @default(uuid())
-  name          String
+  name          String     @unique
   slug          String     @unique
   description   String?
   imageUrl      String?
+  isActive      Boolean    @default(true)
   parentId      String?
   parent        Category?  @relation("SubCategories", fields: [parentId], references: [id])
   subCategories Category[] @relation("SubCategories")
@@ -131,6 +137,8 @@ model Product {
   @@index([categoryId])
   @@index([brand])
   @@index([price])
+  @@index([isActive])
+  @@index([createdAt])
   @@map("products")
 }
 
@@ -139,6 +147,8 @@ model ProductImage {
   productId String
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   url       String
+  key       String?
+  altText   String?
   isPrimary Boolean  @default(false)
   createdAt DateTime @default(now())
 

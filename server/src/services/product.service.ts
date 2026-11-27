@@ -239,15 +239,22 @@ export class ProductService {
     compareAtPrice?: number | null;
     stock: number;
     brand: string;
-    images: string[];
+    images?: string[];
   }) {
     const slug = this.generateSlug(data.name);
+    const imagesList = data.images || [];
 
     if (isDatabaseConnected()) {
       // Check vendor status
       const vendor = await prisma.vendor.findUnique({ where: { id: vendorId } });
       if (!vendor || vendor.approvalStatus !== 'APPROVED') {
         throw new AppError('Vendor must be approved to create products', 403);
+      }
+
+      // Check category
+      const category = await prisma.category.findUnique({ where: { id: data.categoryId } });
+      if (!category) {
+        throw new AppError('Category not found', 404);
       }
 
       const product = await prisma.product.create({
@@ -263,7 +270,7 @@ export class ProductService {
           brand: data.brand,
           isActive: true,
           images: {
-            create: data.images.map((url, index) => ({
+            create: imagesList.map((url, index) => ({
               url,
               isPrimary: index === 0,
             })),
@@ -287,6 +294,9 @@ export class ProductService {
     }
 
     const category = store.categories.find(c => c.id === data.categoryId);
+    if (!category) {
+      throw new AppError('Category not found', 404);
+    }
 
     const newProduct: ProductEntity = {
       id: `prod-${Date.now()}`,
@@ -304,7 +314,7 @@ export class ProductService {
       isActive: true,
       createdAt: new Date(),
       updatedAt: new Date(),
-      images: data.images.map((url, i) => ({
+      images: imagesList.map((url, i) => ({
         id: `img-${Date.now()}-${i}`,
         url,
         isPrimary: i === 0,
@@ -367,16 +377,23 @@ export class ProductService {
 
   async deleteProduct(productId: string, vendorId: string, isAdmin: boolean) {
     if (isDatabaseConnected()) {
-      const existing = await prisma.product.findUnique({ where: { id: productId } });
+      const existing = await prisma.product.findUnique({
+        where: { id: productId },
+        include: { orderItems: true },
+      });
       if (!existing) throw new AppError('Product not found', 404);
 
       if (!isAdmin && existing.vendorId !== vendorId) {
         throw new AppError('Unauthorized: You can only delete your own products', 403);
       }
 
-      await prisma.product.delete({ where: { id: productId } });
+      // Safe deactivation to preserve historical order items
+      await prisma.product.update({
+        where: { id: productId },
+        data: { isActive: false },
+      });
       await elasticsearch.deleteProduct(productId);
-      return { success: true };
+      return { success: true, message: 'Product deactivated successfully' };
     }
 
     const index = store.products.findIndex(p => p.id === productId);
@@ -387,9 +404,183 @@ export class ProductService {
       throw new AppError('Unauthorized: You can only delete your own products', 403);
     }
 
-    store.products.splice(index, 1);
+    // Safe deactivation
+    existing.isActive = false;
+    existing.updatedAt = new Date();
     await elasticsearch.deleteProduct(productId);
-    return { success: true };
+    return { success: true, message: 'Product deactivated successfully' };
+  }
+
+  async addProductImages(
+    productId: string,
+    vendorId: string,
+    isAdmin: boolean,
+    newImages: { url: string; key?: string; altText?: string }[]
+  ) {
+    if (isDatabaseConnected()) {
+      const product = await prisma.product.findUnique({
+        where: { id: productId },
+        include: { images: true },
+      });
+      if (!product) throw new AppError('Product not found', 404);
+
+      if (!isAdmin && product.vendorId !== vendorId) {
+        throw new AppError('Unauthorized: You can only modify images for your own products', 403);
+      }
+
+      const hasPrimary = product.images.some(img => img.isPrimary);
+
+      await prisma.productImage.createMany({
+        data: newImages.map((img, idx) => ({
+          productId,
+          url: img.url,
+          key: img.key || null,
+          altText: img.altText || null,
+          isPrimary: !hasPrimary && idx === 0,
+        })),
+      });
+
+      const updated = await prisma.product.findUnique({
+        where: { id: productId },
+        include: { images: true },
+      });
+      return updated?.images || [];
+    }
+
+    const product = store.products.find(p => p.id === productId);
+    if (!product) throw new AppError('Product not found', 404);
+
+    if (!isAdmin && product.vendorId !== vendorId) {
+      throw new AppError('Unauthorized: You can only modify images for your own products', 403);
+    }
+
+    const hasPrimary = product.images.some(img => img.isPrimary);
+    const created = newImages.map((img, idx) => ({
+      id: `img-${Date.now()}-${idx}`,
+      productId,
+      url: img.url,
+      key: img.key,
+      altText: img.altText,
+      isPrimary: !hasPrimary && idx === 0,
+    }));
+
+    product.images.push(...created);
+    return product.images;
+  }
+
+  async deleteProductImage(
+    productId: string,
+    imageId: string,
+    vendorId: string,
+    isAdmin: boolean
+  ) {
+    if (isDatabaseConnected()) {
+      const product = await prisma.product.findUnique({
+        where: { id: productId },
+        include: { images: true },
+      });
+      if (!product) throw new AppError('Product not found', 404);
+
+      if (!isAdmin && product.vendorId !== vendorId) {
+        throw new AppError('Unauthorized: You can only modify images for your own products', 403);
+      }
+
+      const imgToDelete = product.images.find(img => img.id === imageId);
+      if (!imgToDelete) throw new AppError('Image not found', 404);
+
+      await prisma.productImage.delete({ where: { id: imageId } });
+
+      // If deleted image was primary, set the first remaining image as primary
+      if (imgToDelete.isPrimary) {
+        const remaining = product.images.filter(img => img.id !== imageId);
+        if (remaining.length > 0) {
+          await prisma.productImage.update({
+            where: { id: remaining[0].id },
+            data: { isPrimary: true },
+          });
+        }
+      }
+
+      const updated = await prisma.product.findUnique({
+        where: { id: productId },
+        include: { images: true },
+      });
+      return updated?.images || [];
+    }
+
+    const product = store.products.find(p => p.id === productId);
+    if (!product) throw new AppError('Product not found', 404);
+
+    if (!isAdmin && product.vendorId !== vendorId) {
+      throw new AppError('Unauthorized: You can only modify images for your own products', 403);
+    }
+
+    const imgIndex = product.images.findIndex(img => img.id === imageId);
+    if (imgIndex === -1) throw new AppError('Image not found', 404);
+
+    const wasPrimary = product.images[imgIndex].isPrimary;
+    product.images.splice(imgIndex, 1);
+
+    if (wasPrimary && product.images.length > 0) {
+      product.images[0].isPrimary = true;
+    }
+
+    return product.images;
+  }
+
+  async setPrimaryImage(
+    productId: string,
+    imageId: string,
+    vendorId: string,
+    isAdmin: boolean
+  ) {
+    if (isDatabaseConnected()) {
+      const product = await prisma.product.findUnique({
+        where: { id: productId },
+        include: { images: true },
+      });
+      if (!product) throw new AppError('Product not found', 404);
+
+      if (!isAdmin && product.vendorId !== vendorId) {
+        throw new AppError('Unauthorized: You can only modify images for your own products', 403);
+      }
+
+      const target = product.images.find(img => img.id === imageId);
+      if (!target) throw new AppError('Image not found', 404);
+
+      // Set all images to false, and target to true
+      await prisma.productImage.updateMany({
+        where: { productId },
+        data: { isPrimary: false },
+      });
+
+      await prisma.productImage.update({
+        where: { id: imageId },
+        data: { isPrimary: true },
+      });
+
+      const updated = await prisma.product.findUnique({
+        where: { id: productId },
+        include: { images: true },
+      });
+      return updated?.images || [];
+    }
+
+    const product = store.products.find(p => p.id === productId);
+    if (!product) throw new AppError('Product not found', 404);
+
+    if (!isAdmin && product.vendorId !== vendorId) {
+      throw new AppError('Unauthorized: You can only modify images for your own products', 403);
+    }
+
+    const target = product.images.find(img => img.id === imageId);
+    if (!target) throw new AppError('Image not found', 404);
+
+    product.images.forEach(img => {
+      img.isPrimary = img.id === imageId;
+    });
+
+    return product.images;
   }
 }
 
