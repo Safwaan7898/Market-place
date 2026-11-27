@@ -126,6 +126,52 @@ export class ReviewService {
 
     return store.reviews.filter(r => r.productId === productId);
   }
+
+  async deleteReview(reviewId: string, userId: string, role: string) {
+    if (isDatabaseConnected()) {
+      const review = await prisma.review.findUnique({ where: { id: reviewId } });
+      if (!review) throw new AppError('Review not found', 404);
+
+      if (role !== 'ADMIN' && review.customerId !== userId) {
+        throw new AppError('Unauthorized to delete this review', 403);
+      }
+
+      await prisma.review.delete({ where: { id: reviewId } });
+
+      // Recalculate average rating
+      const reviews = await prisma.review.findMany({ where: { productId: review.productId } });
+      const avg = reviews.length > 0 ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0;
+      await prisma.product.update({
+        where: { id: review.productId },
+        data: {
+          rating: Number(avg.toFixed(1)),
+          reviewCount: reviews.length,
+        },
+      });
+
+      return { success: true, message: 'Review deleted successfully' };
+    }
+
+    const index = store.reviews.findIndex(r => r.id === reviewId);
+    if (index === -1) throw new AppError('Review not found', 404);
+
+    const review = store.reviews[index];
+    if (role !== 'ADMIN' && review.customerId !== userId) {
+      throw new AppError('Unauthorized to delete this review', 403);
+    }
+
+    store.reviews.splice(index, 1);
+
+    const product = store.products.find(p => p.id === review.productId);
+    if (product) {
+      const prodReviews = store.reviews.filter(r => r.productId === review.productId);
+      const avg = prodReviews.length > 0 ? prodReviews.reduce((sum, r) => sum + r.rating, 0) / prodReviews.length : 0;
+      product.rating = Number(avg.toFixed(1));
+      product.reviewCount = prodReviews.length;
+    }
+
+    return { success: true, message: 'Review deleted successfully' };
+  }
 }
 
 export const reviewService = new ReviewService();

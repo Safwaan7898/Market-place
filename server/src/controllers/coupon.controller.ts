@@ -42,6 +42,15 @@ export class CouponController {
       next(err);
     }
   }
+
+  async delete(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await couponService.deleteCoupon(req.params.id);
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 export const couponController = new CouponController();

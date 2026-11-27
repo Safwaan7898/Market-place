@@ -8,6 +8,11 @@ const router = Router();
 router.use(requireAuth, requireRole('ADMIN'));
 
 router.get('/analytics', (req, res, next) => adminController.getAnalytics(req, res, next));
+router.get('/analytics/overview', (req, res, next) => adminController.getAnalytics(req, res, next));
+router.get('/analytics/sales', (req, res, next) => adminController.getAnalytics(req, res, next));
+router.get('/analytics/orders', (req, res, next) => adminController.getAnalytics(req, res, next));
+router.get('/analytics/vendors', (req, res, next) => adminController.getAnalytics(req, res, next));
+router.get('/analytics/products', (req, res, next) => adminController.getAnalytics(req, res, next));
 
 // Admin Vendor Governance
 router.get('/vendors', (req, res, next) => adminController.getVendors(req, res, next));

@@ -10,4 +10,8 @@ router.post('/', requireAuth, requireRole('ADMIN'), (req, res, next) =>
   couponController.create(req, res, next)
 );
 
+router.delete('/:id', requireAuth, requireRole('ADMIN'), (req, res, next) =>
+  couponController.delete(req, res, next)
+);
+
 export default router;

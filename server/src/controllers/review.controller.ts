@@ -35,11 +35,23 @@ export class ReviewController {
 
   async getProductReviews(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const reviews = await reviewService.getProductReviews(req.params.productId);
+      const productId = req.params.id || req.params.productId;
+      const reviews = await reviewService.getProductReviews(productId);
       res.json({
         success: true,
         data: reviews,
       });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async deleteReview(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = req.user?.userId || '';
+      const role = req.user?.role || 'CUSTOMER';
+      const result = await reviewService.deleteReview(req.params.id, userId, role);
+      res.json(result);
     } catch (err) {
       next(err);
     }

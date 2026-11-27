@@ -111,6 +111,22 @@ export class CouponService {
     store.coupons.push(newCoupon);
     return newCoupon;
   }
+
+  async deleteCoupon(idOrCode: string) {
+    if (isDatabaseConnected()) {
+      const existing = await prisma.coupon.findFirst({
+        where: { OR: [{ id: idOrCode }, { code: idOrCode }] },
+      });
+      if (!existing) throw new AppError('Coupon not found', 404);
+      await prisma.coupon.delete({ where: { id: existing.id } });
+      return { success: true, message: 'Coupon deleted successfully' };
+    }
+
+    const index = store.coupons.findIndex(c => c.id === idOrCode || c.code === idOrCode);
+    if (index === -1) throw new AppError('Coupon not found', 404);
+    store.coupons.splice(index, 1);
+    return { success: true, message: 'Coupon deleted successfully' };
+  }
 }
 
 export const couponService = new CouponService();

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { productController } from '../controllers/product.controller';
+import { reviewController } from '../controllers/review.controller';
 import { requireAuth, requireApprovedVendor, requireRole } from '../middleware/auth.middleware';
 
 const router = Router();
@@ -22,6 +23,18 @@ const upload = multer({
 router.get('/', (req, res, next) => productController.getProducts(req, res, next));
 router.get('/search', (req, res, next) => productController.getProducts(req, res, next));
 router.get('/:id', (req, res, next) => productController.getProductById(req, res, next));
+
+// Product Reviews
+router.get('/:id/reviews', (req, res, next) => reviewController.getProductReviews(req, res, next));
+router.post(
+  '/:id/reviews',
+  requireAuth,
+  requireRole('CUSTOMER'),
+  (req, res, next) => {
+    req.body.productId = req.params.id;
+    reviewController.createReview(req, res, next);
+  }
+);
 
 // Vendor actions (requires approved vendor status)
 router.post(

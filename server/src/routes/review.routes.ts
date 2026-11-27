@@ -12,4 +12,8 @@ router.post('/', requireAuth, requireRole('CUSTOMER'), (req, res, next) =>
   reviewController.createReview(req, res, next)
 );
 
+router.delete('/:id', requireAuth, (req, res, next) =>
+  reviewController.deleteReview(req, res, next)
+);
+
 export default router;
