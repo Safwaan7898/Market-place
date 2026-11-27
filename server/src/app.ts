@@ -23,6 +23,7 @@ import reviewRoutes from './routes/review.routes';
 import vendorRoutes from './routes/vendor.routes';
 import adminRoutes from './routes/admin.routes';
 import uploadRoutes from './routes/upload.routes';
+import testRoutes from './routes/test.routes';
 
 const app: Application = express();
 
@@ -87,6 +88,7 @@ app.use('/api/reviews', reviewRoutes);
 app.use('/api/vendor', vendorRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/test', testRoutes);
 
 // Centralized error handling middleware
 app.use(errorHandler);

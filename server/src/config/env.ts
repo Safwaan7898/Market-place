@@ -53,4 +53,9 @@ export const config = {
   },
 
   defaultCommissionRate: parseFloat(process.env.DEFAULT_COMMISSION_RATE || '10.0'),
+
+  admin: {
+    email: process.env.ADMIN_EMAIL || 'admin@marketplace.com',
+    password: process.env.ADMIN_PASSWORD || 'Admin@123456',
+  },
 };

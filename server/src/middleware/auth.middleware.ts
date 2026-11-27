@@ -13,18 +13,36 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
   }
 
   const token = authHeader.split(' ')[1];
+  if (!token || token.trim() === '') {
+    res.status(401).json({
+      success: false,
+      message: 'Authentication required. Empty token provided.',
+    });
+    return;
+  }
+
   try {
     const decoded = verifyToken(token);
     req.user = decoded;
     next();
   } catch (err: any) {
+    if (err.name === 'TokenExpiredError') {
+      res.status(401).json({
+        success: false,
+        message: 'Authentication token has expired.',
+      });
+      return;
+    }
     res.status(401).json({
       success: false,
-      message: 'Invalid or expired authentication token.',
+      message: 'Invalid or malformed authentication token.',
     });
     return;
   }
 }
+
+// Alias for requireAuth per specification
+export const authenticate = requireAuth;
 
 export function requireRole(...allowedRoles: UserRole[]) {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {

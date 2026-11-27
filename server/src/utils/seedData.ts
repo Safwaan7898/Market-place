@@ -1,7 +1,10 @@
 import bcrypt from 'bcryptjs';
 
+export const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@marketplace.com';
+export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin@123456';
+
 export const PASSWORD_HASH = bcrypt.hashSync('Password@123', 10);
-export const ADMIN_HASH = bcrypt.hashSync('Admin@123456', 10);
+export const ADMIN_HASH = bcrypt.hashSync(ADMIN_PASSWORD, 10);
 export const VENDOR_HASH = bcrypt.hashSync('Vendor@123456', 10);
 export const CUSTOMER_HASH = bcrypt.hashSync('Customer@123456', 10);
 
@@ -9,7 +12,7 @@ export const SEED_USERS = [
   {
     id: 'user-admin-1',
     name: 'Super Admin',
-    email: 'admin@marketplace.com',
+    email: ADMIN_EMAIL,
     passwordHash: ADMIN_HASH,
     role: 'ADMIN' as const,
     isActive: true,

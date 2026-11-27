@@ -10,6 +10,7 @@ import {
   Menu,
   X,
   PackageCheck,
+  User,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
@@ -151,6 +152,15 @@ export const Navbar: React.FC = () => {
                     </div>
 
                     <div className="py-1">
+                      <Link
+                        to="/profile"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-indigo-600"
+                      >
+                        <User className="w-4 h-4" />
+                        <span>My Profile</span>
+                      </Link>
+
                       {isCustomer && (
                         <Link
                           to="/orders"

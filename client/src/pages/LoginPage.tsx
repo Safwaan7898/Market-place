@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingBag, Lock, Mail, ArrowRight, Shield, Store, UserCheck } from 'lucide-react';
-import { api } from '../services/api';
+import { ShoppingBag, Lock, Mail, ArrowRight, Shield, Store, UserCheck, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
   const { login } = useAuth();
@@ -16,23 +17,29 @@ export const LoginPage: React.FC = () => {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage('');
+
+    if (!email.trim() || !password) {
+      setErrorMessage('Please provide both your email address and password.');
+      return;
+    }
+
     setLoading(true);
     try {
-      const res = await api.post('/auth/login', { email, password });
-      if (res.data.success && res.data.data) {
-        login(res.data.data.token, res.data.data.user);
-        showToast(`Welcome back, ${res.data.data.user.name}!`, 'success');
+      const user = await login({ email: email.trim(), password });
+      showToast(`Welcome back, ${user.name}!`, 'success');
 
-        if (res.data.data.user.role === 'ADMIN') {
-          navigate('/admin/dashboard');
-        } else if (res.data.data.user.role === 'VENDOR') {
-          navigate('/vendor/dashboard');
-        } else {
-          navigate('/');
-        }
+      if (user.role === 'ADMIN') {
+        navigate('/admin/dashboard');
+      } else if (user.role === 'VENDOR') {
+        navigate('/vendor/dashboard');
+      } else {
+        navigate('/');
       }
     } catch (err: any) {
-      showToast(err.response?.data?.message || 'Invalid email or password', 'error');
+      const msg = err.response?.data?.message || 'Invalid email or password. Please try again.';
+      setErrorMessage(msg);
+      showToast(msg, 'error');
     } finally {
       setLoading(false);
     }
@@ -41,6 +48,7 @@ export const LoginPage: React.FC = () => {
   const handleQuickLogin = (demoEmail: string, demoPass: string) => {
     setEmail(demoEmail);
     setPassword(demoPass);
+    setErrorMessage('');
   };
 
   return (
@@ -74,7 +82,7 @@ export const LoginPage: React.FC = () => {
               className="p-2 rounded-xl bg-white border border-slate-200 hover:border-amber-400 text-slate-700 flex items-center gap-1.5 transition-colors font-medium text-left"
             >
               <Store className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              <span className="truncate">Vendor</span>
+              <span className="truncate">Vendor (Approved)</span>
             </button>
             <button
               type="button"
@@ -82,7 +90,7 @@ export const LoginPage: React.FC = () => {
               className="p-2 rounded-xl bg-white border border-slate-200 hover:border-purple-400 text-slate-700 flex items-center gap-1.5 transition-colors font-medium text-left"
             >
               <Shield className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-              <span className="truncate">Admin</span>
+              <span className="truncate">Super Admin</span>
             </button>
             <button
               type="button"
@@ -90,15 +98,23 @@ export const LoginPage: React.FC = () => {
               className="p-2 rounded-xl bg-white border border-slate-200 hover:border-slate-400 text-slate-700 flex items-center gap-1.5 transition-colors font-medium text-left"
             >
               <Store className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="truncate">Pending Vendor</span>
+              <span className="truncate">Vendor (Pending)</span>
             </button>
           </div>
         </div>
 
+        {/* Error Alert Box */}
+        {errorMessage && (
+          <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2 text-xs text-rose-700">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
         {/* Form */}
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">Email address</label>
+            <label className="text-xs font-semibold text-slate-700 block mb-1">Email Address</label>
             <div className="relative">
               <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -127,12 +143,27 @@ export const LoginPage: React.FC = () => {
             </div>
           </div>
 
+          <div className="flex items-center justify-between text-xs pt-1">
+            <label className="flex items-center gap-2 cursor-pointer text-slate-600">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span>Remember me</span>
+            </label>
+            <span className="text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer">
+              Forgot password?
+            </span>
+          </div>
+
           <button
             type="submit"
             disabled={loading}
             className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs shadow-lg shadow-indigo-600/20 transition-all hover:scale-[1.01] flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            <span>{loading ? 'Signing in...' : 'Sign In'}</span>
+            <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>

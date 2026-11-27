@@ -16,6 +16,8 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { CartPage } from './pages/CartPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { AccessDeniedPage } from './pages/AccessDeniedPage';
+import { ProfilePage } from './pages/ProfilePage';
 
 // Customer Protected Pages
 import { CheckoutPage } from './pages/CheckoutPage';
@@ -44,27 +46,36 @@ export const App: React.FC = () => {
                   <Route path="/cart" element={<CartPage />} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/access-denied" element={<AccessDeniedPage />} />
 
                   {/* Customer Protected Routes */}
                   <Route element={<ProtectedRoute allowedRoles={['CUSTOMER', 'VENDOR', 'ADMIN']} />}>
                     <Route path="/checkout" element={<CheckoutPage />} />
                     <Route path="/orders" element={<OrdersPage />} />
                     <Route path="/orders/:id" element={<OrderDetailPage />} />
+                    <Route path="/profile" element={<ProfilePage />} />
                   </Route>
 
-                  {/* Vendor Portal */}
+                  {/* Vendor Portal Protected Routes */}
                   <Route element={<ProtectedRoute allowedRoles={['VENDOR']} />}>
+                    <Route path="/vendor" element={<Navigate to="/vendor/dashboard" replace />} />
                     <Route path="/vendor/dashboard" element={<VendorDashboardPage />} />
+                    <Route path="/vendor/products" element={<VendorDashboardPage />} />
+                    <Route path="/vendor/orders" element={<VendorDashboardPage />} />
+                    <Route path="/vendor/earnings" element={<VendorDashboardPage />} />
+                    <Route path="/vendor/profile" element={<ProfilePage />} />
                     <Route path="/vendor/onboarding" element={<VendorDashboardPage />} />
                   </Route>
 
-                  {/* Admin Console */}
+                  {/* Admin Console Protected Routes */}
                   <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
                     <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
                     <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
                     <Route path="/admin/analytics" element={<AdminDashboardPage />} />
                     <Route path="/admin/vendors" element={<AdminDashboardPage />} />
                     <Route path="/admin/users" element={<AdminDashboardPage />} />
+                    <Route path="/admin/products" element={<AdminDashboardPage />} />
+                    <Route path="/admin/orders" element={<AdminDashboardPage />} />
                     <Route path="/admin/commissions" element={<AdminDashboardPage />} />
                   </Route>
 

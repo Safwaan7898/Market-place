@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ShoppingBag, Lock, Mail, User, ArrowRight } from 'lucide-react';
-import { api } from '../services/api';
+import { ShoppingBag, Lock, Mail, User, ArrowRight, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
@@ -13,47 +12,71 @@ export const RegisterPage: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [businessName, setBusinessName] = useState('');
   const [businessDescription, setBusinessDescription] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth();
+  const { register } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage('');
+
+    // Validation checks
+    if (name.trim().length < 2) {
+      setErrorMessage('Full name must be at least 2 characters long.');
+      return;
+    }
+
+    if (password.length < 6) {
+      setErrorMessage('Password must be at least 6 characters long.');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setErrorMessage('Passwords do not match. Please re-enter your confirmation password.');
+      return;
+    }
+
+    if (role === 'VENDOR' && !businessName.trim()) {
+      setErrorMessage('Shop or business name is required for vendor registration.');
+      return;
+    }
+
     setLoading(true);
     try {
       const payload: any = {
-        name,
-        email,
+        name: name.trim(),
+        email: email.trim(),
         password,
         role,
       };
 
       if (role === 'VENDOR') {
-        payload.businessName = businessName;
-        payload.businessDescription = businessDescription;
-        payload.phone = phone;
-        payload.address = address;
+        payload.businessName = businessName.trim();
+        payload.businessDescription = businessDescription.trim();
+        payload.phone = phone.trim();
+        payload.address = address.trim();
       }
 
-      const res = await api.post('/auth/register', payload);
-      if (res.data.success && res.data.data) {
-        login(res.data.data.token, res.data.data.user);
-        showToast('Account registered successfully!', 'success');
+      const user = await register(payload);
+      showToast('Account registered successfully!', 'success');
 
-        if (role === 'VENDOR') {
-          navigate('/vendor/dashboard');
-        } else {
-          navigate('/');
-        }
+      if (user.role === 'VENDOR') {
+        navigate('/vendor/dashboard');
+      } else {
+        navigate('/');
       }
     } catch (err: any) {
-      showToast(err.response?.data?.message || 'Registration failed', 'error');
+      const msg = err.response?.data?.message || 'Registration failed. Please check your information.';
+      setErrorMessage(msg);
+      showToast(msg, 'error');
     } finally {
       setLoading(false);
     }
@@ -70,7 +93,7 @@ export const RegisterPage: React.FC = () => {
           <p className="text-xs text-slate-500">Join Nexvia as a customer or multi-vendor seller</p>
         </div>
 
-        {/* Role Picker */}
+        {/* Role Picker (Admin registration is strictly forbidden) */}
         <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-2xl">
           <button
             type="button"
@@ -91,6 +114,14 @@ export const RegisterPage: React.FC = () => {
             Sell as Vendor
           </button>
         </div>
+
+        {/* Error Alert Box */}
+        {errorMessage && (
+          <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2 text-xs text-rose-700">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
 
         <form onSubmit={handleRegister} className="space-y-4">
           <div>
@@ -123,28 +154,51 @@ export const RegisterPage: React.FC = () => {
             </div>
           </div>
 
-          <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">Password</label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
-                className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
-              />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1">Password</label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Min 6 chars"
+                  className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1">Confirm Password</label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter password"
+                  className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
             </div>
           </div>
 
           {/* Extra Vendor Fields */}
           {role === 'VENDOR' && (
             <div className="pt-3 border-t border-slate-100 space-y-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 block">
-                Business & Merchant Information
-              </span>
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 block">
+                  Merchant Business Profile
+                </span>
+                <span className="text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                  Initial Status: PENDING
+                </span>
+              </div>
 
               <div>
                 <label className="text-xs font-semibold text-slate-700 block mb-1">Shop / Business Name</label>
@@ -159,7 +213,7 @@ export const RegisterPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">Phone Number</label>
+                <label className="text-xs font-semibold text-slate-700 block mb-1">Business Phone Number</label>
                 <input
                   type="tel"
                   value={phone}
@@ -186,7 +240,7 @@ export const RegisterPage: React.FC = () => {
                   rows={2}
                   value={businessDescription}
                   onChange={(e) => setBusinessDescription(e.target.value)}
-                  placeholder="What products do you offer?"
+                  placeholder="What products or brands do you offer?"
                   className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
