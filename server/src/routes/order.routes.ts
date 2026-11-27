@@ -8,10 +8,12 @@ const router = Router();
 router.use(requireAuth);
 
 router.post('/checkout', (req, res, next) => orderController.checkout(req, res, next));
+router.get('/', (req, res, next) => orderController.getMyOrders(req, res, next));
 router.get('/my', (req, res, next) => orderController.getMyOrders(req, res, next));
 router.get('/vendor', requireRole('VENDOR'), (req, res, next) =>
   orderController.getVendorOrders(req, res, next)
 );
+router.post('/:id/cancel', (req, res, next) => orderController.cancelOrder(req, res, next));
 router.get('/:id', (req, res, next) => orderController.getOrderById(req, res, next));
 router.get('/:id/invoice', async (req, res, next) => {
   try {

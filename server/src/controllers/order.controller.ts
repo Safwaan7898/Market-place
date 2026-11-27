@@ -81,17 +81,35 @@ export class OrderController {
     try {
       const validated = updateOrderStatusSchema.parse(req.body);
       const role = req.user?.role || 'CUSTOMER';
+      const vendorId = req.user?.vendorId;
 
       const updated = await orderService.updateOrderStatus(
         req.params.id,
         validated.status as OrderStatus,
-        role
+        role,
+        vendorId
       );
 
       res.json({
         success: true,
         message: `Order status updated to ${validated.status}`,
         data: updated,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async cancelOrder(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const userId = req.user?.userId || '';
+      const role = req.user?.role || 'CUSTOMER';
+
+      const cancelled = await orderService.cancelOrder(req.params.id, userId, role);
+      res.json({
+        success: true,
+        message: 'Order cancelled successfully and inventory restored',
+        data: cancelled,
       });
     } catch (err) {
       next(err);

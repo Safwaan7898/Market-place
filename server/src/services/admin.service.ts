@@ -249,6 +249,26 @@ export class AdminService {
       isActive: user.isActive,
     };
   }
+
+  async getAllOrders() {
+    if (isDatabaseConnected()) {
+      return await prisma.order.findMany({
+        include: {
+          items: {
+            include: {
+              product: { select: { id: true, name: true, price: true } },
+              vendor: { select: { id: true, businessName: true } },
+            },
+          },
+          payment: true,
+          customer: { select: { id: true, name: true, email: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+    }
+
+    return store.orders;
+  }
 }
 
 export const adminService = new AdminService();

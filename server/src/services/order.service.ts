@@ -391,17 +391,101 @@ export class OrderService {
     };
   }
 
-  async updateOrderStatus(orderId: string, nextStatus: OrderStatus, role: string) {
+  async cancelOrder(orderId: string, userId: string, role: string) {
+    let order: any = null;
+
+    if (isDatabaseConnected()) {
+      order = await prisma.order.findUnique({
+        where: { id: orderId },
+        include: { items: true },
+      });
+      if (!order) throw new AppError('Order not found', 404);
+
+      if (role === 'CUSTOMER' && order.customerId !== userId) {
+        throw new AppError('Unauthorized to cancel this order', 403);
+      }
+
+      if (['SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'].includes(order.status)) {
+        throw new AppError(`Cannot cancel order in ${order.status} status`, 400);
+      }
+
+      // Restore inventory & set status to CANCELLED in transaction
+      const updated = await prisma.$transaction(async (tx) => {
+        for (const item of order.items) {
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stock: { increment: item.quantity } },
+          });
+        }
+
+        await tx.commission.updateMany({
+          where: { orderId },
+          data: { status: 'CANCELLED' },
+        });
+
+        return await tx.order.update({
+          where: { id: orderId },
+          data: { status: 'CANCELLED' },
+          include: { items: true, payment: true },
+        });
+      });
+
+      return updated;
+    }
+
+    order = store.orders.find(o => o.id === orderId);
+    if (!order) throw new AppError('Order not found', 404);
+
+    if (role === 'CUSTOMER' && order.customerId !== userId) {
+      throw new AppError('Unauthorized to cancel this order', 403);
+    }
+
+    if (['SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'].includes(order.status)) {
+      throw new AppError(`Cannot cancel order in ${order.status} status`, 400);
+    }
+
+    // Restore stock
+    for (const item of order.items) {
+      const prod = store.products.find(p => p.id === item.productId);
+      if (prod) prod.stock += item.quantity;
+    }
+
+    // Cancel commissions
+    store.commissions
+      .filter(c => c.orderId === orderId)
+      .forEach(c => (c.status = 'CANCELLED'));
+
+    order.status = 'CANCELLED';
+    order.items.forEach((i: any) => (i.status = 'CANCELLED'));
+    order.updatedAt = new Date();
+
+    return order;
+  }
+
+  async updateOrderStatus(orderId: string, nextStatus: OrderStatus, role: string, vendorId?: string) {
     let currentStatus: OrderStatus = 'PLACED';
 
     if (isDatabaseConnected()) {
-      const order = await prisma.order.findUnique({ where: { id: orderId } });
+      const order = await prisma.order.findUnique({
+        where: { id: orderId },
+        include: { items: true },
+      });
       if (!order) throw new AppError('Order not found', 404);
       currentStatus = order.status as OrderStatus;
+
+      if (role === 'VENDOR') {
+        const hasItem = order.items.some(i => i.vendorId === vendorId);
+        if (!hasItem) throw new AppError('Unauthorized to update this order', 403);
+      }
     } else {
       const order = store.orders.find(o => o.id === orderId);
       if (!order) throw new AppError('Order not found', 404);
       currentStatus = order.status;
+
+      if (role === 'VENDOR') {
+        const hasItem = order.items.some(i => i.vendorId === vendorId);
+        if (!hasItem) throw new AppError('Unauthorized to update this order', 403);
+      }
     }
 
     // Validate transition
@@ -411,6 +495,11 @@ export class OrderService {
         `Invalid status transition from ${currentStatus} to ${nextStatus}. Allowed: ${validNext.join(', ')}`,
         400
       );
+    }
+
+    // If transitioned to CANCELLED, restore inventory
+    if (nextStatus === 'CANCELLED') {
+      return await this.cancelOrder(orderId, '', 'ADMIN');
     }
 
     if (isDatabaseConnected()) {
@@ -424,7 +513,7 @@ export class OrderService {
 
     const order = store.orders.find(o => o.id === orderId)!;
     order.status = nextStatus;
-    order.items.forEach(i => (i.status = nextStatus));
+    order.items.forEach((i: any) => (i.status = nextStatus));
     order.updatedAt = new Date();
 
     return order;

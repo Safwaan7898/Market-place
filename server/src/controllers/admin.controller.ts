@@ -146,6 +146,18 @@ export class AdminController {
       next(err);
     }
   }
+
+  async getAllOrders(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const orders = await adminService.getAllOrders();
+      res.json({
+        success: true,
+        data: orders,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 export const adminController = new AdminController();

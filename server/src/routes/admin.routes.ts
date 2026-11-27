@@ -26,6 +26,9 @@ router.post('/categories', (req, res, next) => categoryController.createCategory
 router.put('/categories/:id', (req, res, next) => categoryController.updateCategory(req, res, next));
 router.delete('/categories/:id', (req, res, next) => categoryController.deleteCategory(req, res, next));
 
+// Admin Orders Monitoring (Milestone 5)
+router.get('/orders', (req, res, next) => adminController.getAllOrders(req, res, next));
+
 // Admin Commissions & Revenue
 router.get('/commissions', (req, res, next) => adminController.getCommissions(req, res, next));
 
