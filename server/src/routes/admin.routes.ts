@@ -29,4 +29,8 @@ router.delete('/categories/:id', (req, res, next) => categoryController.deleteCa
 // Admin Commissions & Revenue
 router.get('/commissions', (req, res, next) => adminController.getCommissions(req, res, next));
 
+// Elasticsearch Reindexing (Milestone 4)
+router.post('/search/reindex', (req, res, next) => adminController.reindexProducts(req, res, next));
+router.post('/reindex', (req, res, next) => adminController.reindexProducts(req, res, next));
+
 export default router;

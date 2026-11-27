@@ -1,5 +1,6 @@
 import { prisma, isDatabaseConnected } from '../config/db';
 import { store } from '../utils/mockStore';
+import { elasticsearch } from '../config/elasticsearch';
 import { AppError } from '../middleware/error.middleware';
 
 export class AdminService {
@@ -72,6 +73,38 @@ export class AdminService {
         totalCommission: Number(totalCommission.toFixed(2)),
         totalVendorPayouts: Number(totalVendorPayouts.toFixed(2)),
       },
+    };
+  }
+
+  async reindexProducts() {
+    let productsToIndex: any[] = [];
+    if (isDatabaseConnected()) {
+      productsToIndex = await prisma.product.findMany({
+        where: { isActive: true },
+        include: {
+          vendor: { select: { businessName: true } },
+          category: { select: { name: true, slug: true } },
+        },
+      });
+    } else {
+      productsToIndex = store.products.filter(p => p.isActive);
+    }
+
+    let indexedCount = 0;
+    if (elasticsearch.isConnected) {
+      for (const prod of productsToIndex) {
+        await elasticsearch.indexProduct(prod);
+        indexedCount++;
+      }
+    }
+
+    return {
+      message: elasticsearch.isConnected
+        ? `Successfully reindexed ${indexedCount} products in Elasticsearch`
+        : `Elasticsearch offline. Verified ${productsToIndex.length} active products ready for indexing.`,
+      count: indexedCount,
+      totalActiveProducts: productsToIndex.length,
+      elasticsearchConnected: elasticsearch.isConnected,
     };
   }
 

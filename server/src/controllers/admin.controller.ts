@@ -134,6 +134,18 @@ export class AdminController {
       next(err);
     }
   }
+
+  async reindexProducts(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await adminService.reindexProducts();
+      res.json({
+        success: true,
+        ...result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 export const adminController = new AdminController();

@@ -21,15 +21,20 @@ export class ProductController {
         limit,
       } = req.query;
 
+      const isAvailable =
+        availability === 'true' || availability === '1' || availability === (true as any)
+          ? true
+          : undefined;
+
       const result = await productService.getProducts({
         query: (q || query) as string,
         category: category as string,
         brand: brand as string,
         vendorId: vendorId as string,
-        minPrice: minPrice ? Number(minPrice) : undefined,
-        maxPrice: maxPrice ? Number(maxPrice) : undefined,
-        minRating: minRating ? Number(minRating) : undefined,
-        availability: availability === 'true',
+        minPrice: minPrice !== undefined && minPrice !== '' ? Number(minPrice) : undefined,
+        maxPrice: maxPrice !== undefined && maxPrice !== '' ? Number(maxPrice) : undefined,
+        minRating: minRating !== undefined && minRating !== '' ? Number(minRating) : undefined,
+        availability: isAvailable,
         sort: sort as string,
         page: page ? Number(page) : 1,
         limit: limit ? Number(limit) : 12,
