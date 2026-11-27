@@ -1,0 +1,28 @@
+{
+  "name": "multi-vendor-marketplace",
+  "version": "1.0.0",
+  "description": "Enterprise-grade multi-vendor e-commerce marketplace platform",
+  "private": true,
+  "scripts": {
+    "dev": "npm run dev --prefix server",
+    "dev:all": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "client": "npm run dev --prefix client",
+    "server": "npm run dev --prefix server",
+    "build": "npm run build --prefix server && npm run build --prefix client",
+    "test": "npm run test --prefix server",
+    "seed": "npm run seed --prefix server"
+  },
+  "keywords": [
+    "marketplace",
+    "multi-vendor",
+    "ecommerce",
+    "express",
+    "react",
+    "prisma",
+    "postgresql",
+    "redis",
+    "elasticsearch"
+  ],
+  "author": "Antigravity Engineer",
+  "license": "MIT"
+}
