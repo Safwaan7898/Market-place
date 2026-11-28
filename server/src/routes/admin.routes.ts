@@ -34,6 +34,9 @@ router.delete('/categories/:id', (req, res, next) => categoryController.deleteCa
 // Admin Orders Monitoring (Milestone 5)
 router.get('/orders', (req, res, next) => adminController.getAllOrders(req, res, next));
 
+// Admin Payments Monitoring
+router.get('/payments', (req, res, next) => adminController.getAllPayments(req, res, next));
+
 // Admin Commissions & Revenue
 router.get('/commissions', (req, res, next) => adminController.getCommissions(req, res, next));
 

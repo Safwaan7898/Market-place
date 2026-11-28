@@ -1,5 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { verifyToken } from '../utils/jwt';
+import { prisma, isDatabaseConnected } from '../config/db';
+import { store } from '../utils/mockStore';
 import { AuthenticatedRequest, UserRole } from '../types';
 
 export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
@@ -66,7 +68,7 @@ export function requireRole(...allowedRoles: UserRole[]) {
   };
 }
 
-export function requireApprovedVendor(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+export async function requireApprovedVendor(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   if (!req.user) {
     res.status(401).json({ success: false, message: 'Authentication required.' });
     return;
@@ -77,10 +79,38 @@ export function requireApprovedVendor(req: AuthenticatedRequest, res: Response, 
     return;
   }
 
-  if (req.user.vendorStatus !== 'APPROVED') {
+  // Fast path if already APPROVED in token
+  if (req.user.vendorStatus === 'APPROVED') {
+    next();
+    return;
+  }
+
+  // Check live approval status from database or store
+  let currentStatus: string = req.user.vendorStatus || 'PENDING';
+  let vendorId = req.user.vendorId;
+
+  if (isDatabaseConnected()) {
+    const vendor = await prisma.vendor.findFirst({
+      where: { OR: [{ id: vendorId || '' }, { userId: req.user.userId }] },
+    });
+    if (vendor) {
+      currentStatus = vendor.approvalStatus;
+      req.user.vendorId = vendor.id;
+      req.user.vendorStatus = vendor.approvalStatus;
+    }
+  } else {
+    const vendor = store.vendors.find(v => v.id === vendorId || v.userId === req.user?.userId);
+    if (vendor) {
+      currentStatus = vendor.approvalStatus;
+      req.user.vendorId = vendor.id;
+      req.user.vendorStatus = vendor.approvalStatus;
+    }
+  }
+
+  if (currentStatus !== 'APPROVED') {
     res.status(403).json({
       success: false,
-      message: `Your vendor account status is ${req.user.vendorStatus || 'PENDING'}. You can only manage products and sales after admin approval.`,
+      message: `Your vendor account status is ${currentStatus}. You can only manage products and sales after admin approval.`,
     });
     return;
   }

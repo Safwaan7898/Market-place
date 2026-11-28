@@ -269,6 +269,19 @@ export class AdminService {
 
     return store.orders;
   }
+
+  async getAllPayments() {
+    if (isDatabaseConnected()) {
+      return await prisma.payment.findMany({
+        include: {
+          order: { select: { id: true, orderNumber: true, total: true, status: true, customerId: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+    }
+
+    return store.payments;
+  }
 }
 
 export const adminService = new AdminService();
