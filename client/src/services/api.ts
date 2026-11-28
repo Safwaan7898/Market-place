@@ -19,12 +19,15 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor to handle 401 unauthorized
+// Response interceptor to handle 401 unauthorized or stale auth
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      // Clear token if token is invalid or expired
+    if (
+      error.response?.status === 401 ||
+      (error.response?.status === 404 && error.config?.url?.includes('/auth/me'))
+    ) {
+      // Clear stale token if session is invalid or expired
       if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
         localStorage.removeItem('token');
         localStorage.removeItem('user');

@@ -250,7 +250,7 @@ export class AuthService {
         where: { id: userId },
         include: { vendor: true },
       });
-      if (!user) throw new AppError('User not found', 404);
+      if (!user) throw new AppError('User session expired or user not found', 401);
 
       return {
         id: user.id,
@@ -271,7 +271,7 @@ export class AuthService {
     }
 
     const user = store.users.find(u => u.id === userId);
-    if (!user) throw new AppError('User not found', 404);
+    if (!user) throw new AppError('User session expired or user not found', 401);
 
     const vendor = store.vendors.find(v => v.userId === user.id);
     return {
