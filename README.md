@@ -56,7 +56,7 @@ An enterprise-grade, modern, production-style **Multi-Vendor E-Commerce Marketpl
 | **File Storage** | Amazon S3 SDK / S3-compatible storage with local storage fallback |
 | **Invoicing** | PDFKit dynamic PDF tax invoice generator |
 | **Payments** | Razorpay Test Mode, Stripe Test Mode, HMAC Webhook Verifier |
-| **Testing** | Jest, Supertest, TS-Jest (31 automated integration tests) |
+| **Testing** | Jest, Supertest, TS-Jest (200 automated tests across 8 suites, 100% pass rate) |
 | **Containerization** | Docker, Docker Compose |
 
 ---
@@ -209,24 +209,25 @@ cd server
 npm test
 ```
 
-**Test Results:**
+**Test Results (Comprehensive Coverage across 8 Suites):**
 ```text
-PASS src/__tests__/marketplace.test.ts
-  Multi-Vendor Marketplace Integration Test Suite
-    ✓ 1. Health Check & API Docs (131 ms)
-    ✓ 2. Authentication & JWT Tokens (8 tests)
-    ✓ 3. Role-Based Access Control (RBAC) (4 tests)
-    ✓ 4. Products CRUD & Search Filters (5 tests)
-    ✓ 5. Shopping Cart Operations (Redis / Store) (3 tests)
-    ✓ 6. Coupon Validation & Calculations (2 tests)
-    ✓ 7. Multi-Vendor Checkout, Orders & Commissions (4 tests)
-    ✓ 8. PDF Invoice Generation & Verified Reviews (3 tests)
-    ✓ 9. Admin Vendor Approval & Governance (1 test)
+Test Suites: 8 passed, 8 total
+Tests:       200 passed, 200 total (100% Pass Rate)
+Snapshots:   0 total
+Time:        41.7 s
+Ran all test suites.
 
-Test Suites: 1 passed, 1 total
-Tests:       31 passed, 31 total
-Time:        17.8 s
+✓ e2e.complete.test.ts (51/51 tests passed)
+✓ marketplace.test.ts (31/31 tests passed)
+✓ milestone3.test.ts (29/29 tests passed)
+✓ auth.milestone2.test.ts (29/29 tests passed)
+✓ milestone4.test.ts (19/19 tests passed)
+✓ milestone5.test.ts (16/16 tests passed)
+✓ milestone7.test.ts (14/14 tests passed)
+✓ milestone6.test.ts (11/11 tests passed)
 ```
+
+See [docs/TEST_RESULTS.md](file:///c:/Users/mmoha/nexvia-interntship%20-project-1/docs/TEST_RESULTS.md) for the detailed test report and [docs/ARCHITECTURE.md](file:///c:/Users/mmoha/nexvia-interntship%20-project-1/docs/ARCHITECTURE.md) for full system flow diagrams.
 
 ---
 
